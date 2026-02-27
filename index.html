@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Cricket Shot Analyzer | Professional Edition</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --secondary: #34a853;
+            --bg-color: #f4f7f9;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --dark-text: #202124;
+            --accent: #0d47a1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            /* Static Professional Background */
+            background-color: #0f172a;
+            background-image: radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.15) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, rgba(52, 168, 83, 0.1) 0, transparent 50%);
+            color: var(--dark-text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 800px;
+            padding: 45px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            margin: 20px;
+        }
+
+        header {
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            color: #1e293b;
+            margin: 0;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .upload-section {
+            border: 2px dashed #cbd5e1;
+            padding: 40px;
+            border-radius: 15px;
+            background: #f8fafc;
+            transition: border-color 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: var(--primary);
+        }
+
+        input[type="file"] {
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            background: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #status {
+            margin: 20px 0;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        #videoPlayer {
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-card {
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            border-left: 6px solid var(--secondary);
+            text-align: left;
+            display: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .badge {
+            background: var(--secondary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🏏 Cricket Shot Analyzer</h1>
+        <div class="subtitle">Posture-Based Technique Feedback System</div>
+    </header>
+    
+    <div class="upload-section">
+        <input type="file" id="videoInput" accept="video/*">
+        <br>
+        <button id="uploadBtn" onclick="uploadVideo()">Analyze Technique</button>
+    </div>
+
+    <p id="status"></p>
+
+    <video id="videoPlayer" controls></video>
+
+    <div id="dataOutput" class="results-card">
+        <div class="badge">Detection Result</div>
+        <h2 id="shotType" style="margin: 5px 0 15px 0;">-</h2>
+        
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-label">Avg Elbow Angle</div>
+                <div id="val-angle" class="metric-value">0°</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Frames Processed</div>
+                <div id="val-frames" class="metric-value">0</div>
+            </div>
+        </div>
+
+        <p style="font-weight: 700; margin: 20px 0 10px 0; font-size: 0.9rem;">Raw Biometric Data:</p>
+        <pre id="metricsJson"></pre>
+    </div>
+</div>
+
+<script>
+    async function uploadVideo() {
+        const input = document.getElementById('videoInput');
+        const status = document.getElementById('status');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const dataOutput = document.getElementById('dataOutput');
+        
+        if (!input.files[0]) return alert("Please select a video file!");
+
+        const formData = new FormData();
+        formData.append("video", input.files[0]);
+
+        status.innerText = "⏳ Processing Video... Running MediaPipe Analysis.";
+        uploadBtn.disabled = true;
+        videoPlayer.style.display = "none";
+        dataOutput.style.display = "none";
+
+        try {
+            // Rectified to Port 8001
+            const response = await fetch("http://127.0.0.1:8001/analyze", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) throw new Error("Backend connection failed.");
+
+            const data = await response.json();
+
+            status.innerText = "✅ Analysis Complete!";
+            document.getElementById('shotType').innerText = data.shot_type;
+            document.getElementById('val-angle').innerText = data.metrics.average_elbow_angle + "°";
+            document.getElementById('val-frames').innerText = data.metrics.total_frames_analyzed;
+            document.getElementById('metricsJson').innerText = JSON.stringify(data.metrics, null, 2);
+            
+            // Video Playback Integration
+            videoPlayer.src = `http://127.0.0.1:8001/${data.video_url}`;
+            videoPlayer.style.display = "block";
+            videoPlayer.load();
+            dataOutput.style.display = "block";
+
+        } catch (err) {
+            status.innerText = "❌ System Error: " + err.message;
+            console.error(err);
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
